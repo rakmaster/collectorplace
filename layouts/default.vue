@@ -9,7 +9,7 @@
         </NuxtLink>
       </v-toolbar-title>
       
-      <div class="micro-text mx-4" style="opacity: 0.7;">v2.0.26 | ONLINE</div>
+      <div class="micro-text mx-4" style="opacity: 0.7;">v{{ config.public.appVersion }} | ONLINE</div>
 
       <v-spacer></v-spacer>
 
@@ -118,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+const config = useRuntimeConfig()
 const { data: session, status, signOut } = useAuth()
 const router = useRouter()
 

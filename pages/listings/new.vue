@@ -115,16 +115,10 @@
                   </div>
 
                   <div class="mb-4">
-                    <label class="micro-text d-block mb-2">IMAGE_URLS (one per line)</label>
-                    <v-textarea
-                      v-model="imageUrls"
-                      placeholder="https://example.com/image1.jpg"
-                      variant="outlined"
-                      color="primary"
-                      rows="4"
-                      style="font-family: 'JetBrains Mono', monospace; font-size: 0.875rem;"
-                      hint="Enter image URLs, one per line"
-                      persistent-hint
+                    <label class="micro-text d-block mb-2">IMAGES (drag & drop or click)</label>
+                    <ImageDropzone
+                      v-model="uploadedImages"
+                      @upload="handleImageUpload"
                     />
                   </div>
 
@@ -227,7 +221,7 @@ const form = ref({
   quantity: 1,
 })
 
-const imageUrls = ref('')
+const uploadedImages = ref<Array<{ file?: File; url: string; preview?: string; uploading?: boolean }>>([])
 const tagsInput = ref('')
 const loading = ref(false)
 const success = ref(false)
@@ -240,17 +234,23 @@ const errors = ref({
 })
 
 const categories = [
-  'Action Figures',
-  'Trading Cards',
-  'Comics',
-  'Video Games',
-  'Toys',
-  'Memorabilia',
-  'Art',
-  'Other',
+  { title: 'Comics', value: 'comics' },
+  { title: 'Posters', value: 'posters' },
+  { title: 'Toys', value: 'toys' },
+  { title: 'Trading Cards', value: 'trading_cards' },
+  { title: 'Game Cards', value: 'game_cards' },
+  { title: 'Other', value: 'other' },
 ]
 
-const conditions = ['Mint', 'Near Mint', 'Excellent', 'Good', 'Fair', 'Poor']
+const conditions = [
+  { title: 'Mint', value: 'mint' },
+  { title: 'Near Mint', value: 'near_mint' },
+  { title: 'Excellent', value: 'excellent' },
+  { title: 'Very Good', value: 'very_good' },
+  { title: 'Good', value: 'good' },
+  { title: 'Fair', value: 'fair' },
+  { title: 'Poor', value: 'poor' },
+]
 
 const handleSubmit = async () => {
   errors.value = { title: '', category: '', condition: '', price: '', general: '' }
@@ -278,10 +278,9 @@ const handleSubmit = async () => {
   loading.value = true
 
   try {
-    const images = imageUrls.value
-      .split('\n')
-      .map(url => url.trim())
-      .filter(url => url.length > 0)
+    const images = uploadedImages.value
+      .filter(img => img.url)
+      .map(img => img.url)
 
     const tags = tagsInput.value
       .split(',')
@@ -293,7 +292,6 @@ const handleSubmit = async () => {
         ...form.value,
         images,
         tags,
-        status: 'active',
       },
       session.value?.user?.id || ''
     )
@@ -307,6 +305,35 @@ const handleSubmit = async () => {
     errors.value.general = error.message || 'Failed to create listing'
   } finally {
     loading.value = false
+  }
+}
+
+const handleImageUpload = async (files: File[]) => {
+  const formData = new FormData()
+  files.forEach(file => formData.append('files', file))
+
+  try {
+    const response = await $fetch<{ urls: string[] }>('/api/uploads/images', {
+      method: 'POST',
+      body: formData,
+    })
+
+    const updatedImages = [...uploadedImages.value]
+    let urlIndex = 0
+    for (let i = 0; i < updatedImages.length; i++) {
+      if (updatedImages[i].uploading && urlIndex < response.urls.length) {
+        updatedImages[i] = {
+          ...updatedImages[i],
+          url: response.urls[urlIndex],
+          uploading: false,
+        }
+        urlIndex++
+      }
+    }
+    uploadedImages.value = updatedImages
+  } catch (err: any) {
+    uploadedImages.value = uploadedImages.value.filter(img => !img.uploading)
+    errors.value.general = err?.data?.detail || 'Image upload failed'
   }
 }
 </script>

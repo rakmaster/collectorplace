@@ -24,6 +24,7 @@ services:
       - NODE_ENV=development
       - API_BASE_URL=http://api:8000
       - HOST=0.0.0.0
+      - AUTH_ORIGIN=http://localhost:20000/api/auth
     volumes:
       - .:/app
       - /app/node_modules
@@ -40,10 +41,16 @@ services:
     environment:
       - MONGODB_URL=mongodb://mongodb:27017
       - DB_NAME=collectorplace
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET=collectorplace-images
+      - MINIO_PUBLIC_URL=http://localhost:20000/media
     volumes:
       - ./api:/app/api
     depends_on:
       - mongodb
+      - minio
     command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
 
   mongodb:
@@ -55,7 +62,21 @@ services:
     volumes:
       - mongodb_data:/data/db
 
+  minio:
+    image: minio/minio:latest
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+
 volumes:
   mongodb_data:
+  minio_data:
   caddy_data:
   caddy_config:

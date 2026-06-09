@@ -2,14 +2,22 @@
 # Caddy listens on port 20000
 
 :20000 {
-    # Reverse proxy for the web application
-    handle /* {
+    # NextAuth endpoints must route to the Nuxt web server
+    handle /api/auth/* {
         reverse_proxy web:3000
     }
 
     # Reverse proxy for API endpoints
     handle /api/* {
         reverse_proxy api:8000
+    }
+
+    # Serve uploaded images from MinIO
+    handle_path /media/* {
+        rewrite * /collectorplace-images{uri}
+        reverse_proxy minio:9000 {
+            header_up Host minio:9000
+        }
     }
 
     # Reverse proxy for API documentation
@@ -23,6 +31,11 @@
 
     handle /openapi.json {
         reverse_proxy api:8000
+    }
+
+    # Reverse proxy for the web application (catch-all, must be last)
+    handle /* {
+        reverse_proxy web:3000
     }
 }
 

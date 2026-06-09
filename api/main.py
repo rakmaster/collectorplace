@@ -4,7 +4,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from contextlib import asynccontextmanager
 import os
 
-from api.routers import items, auth, listings
+from api.routers import items, auth, listings, uploads
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -26,6 +26,7 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(listings.router, prefix="/api/listings", tags=["listings"])
 app.include_router(items.router, prefix="/api/items", tags=["items"])
+app.include_router(uploads.router, prefix="/api/uploads", tags=["uploads"])
 
 @app.get("/")
 async def root():

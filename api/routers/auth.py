@@ -1,18 +1,17 @@
 from fastapi import APIRouter, HTTPException, Request, status
 from api.models.user import UserCreate, UserLogin, UserResponse, UserInDB, SocialAuthUser
-from passlib.context import CryptContext
+import bcrypt
 from bson import ObjectId
 from datetime import datetime
 
 router = APIRouter()
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
 def get_password_hash(password: str) -> str:
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 @router.post("/register", response_model=dict, status_code=status.HTTP_201_CREATED)
 async def register(request: Request, user: UserCreate):

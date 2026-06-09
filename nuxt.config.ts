@@ -1,7 +1,13 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
+import pkg from './package.json'
 
 export default defineNuxtConfig({
+  runtimeConfig: {
+    public: {
+      appVersion: pkg.version,
+    },
+  },
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   css: ['~/assets/styles/cyberpunk.css'],
