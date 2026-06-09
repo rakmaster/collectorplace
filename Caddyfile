@@ -1,0 +1,48 @@
+# Development configuration for localhost
+# Caddy listens on port 20000
+
+:20000 {
+    # Reverse proxy for the web application
+    handle /* {
+        reverse_proxy web:3000
+    }
+
+    # Reverse proxy for API endpoints
+    handle /api/* {
+        reverse_proxy api:8000
+    }
+
+    # Reverse proxy for API documentation
+    handle /docs* {
+        reverse_proxy api:8000
+    }
+
+    handle /redoc* {
+        reverse_proxy api:8000
+    }
+
+    handle /openapi.json {
+        reverse_proxy api:8000
+    }
+}
+
+# Alternative: Use a custom local domain (requires /etc/hosts entry)
+# collectorplace.local {
+#     handle /* {
+#         reverse_proxy web:3000
+#     }
+#     
+#     handle /api/* {
+#         reverse_proxy api:8000
+#     }
+#     
+#     handle /docs* {
+#         reverse_proxy api:8000
+#     }
+#     
+#     handle /redoc* {
+#         reverse_proxy api:8000
+#     }
+#     
+#     tls internal
+# }

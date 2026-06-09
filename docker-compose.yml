@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "20000:20000"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    expose:
+      - "3000"
+    environment:
+      - NODE_ENV=development
+      - API_BASE_URL=http://api:8000
+      - HOST=0.0.0.0
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - api
+    command: npm run dev -- --host 0.0.0.0
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    expose:
+      - "8000"
+    environment:
+      - MONGODB_URL=mongodb://mongodb:27017
+      - DB_NAME=collectorplace
+    volumes:
+      - ./api:/app/api
+    depends_on:
+      - mongodb
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+
+  mongodb:
+    image: mongo:8.0
+    ports:
+      - "27018:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=collectorplace
+    volumes:
+      - mongodb_data:/data/db
+
+volumes:
+  mongodb_data:
+  caddy_data:
+  caddy_config:
